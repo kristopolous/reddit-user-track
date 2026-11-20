@@ -283,6 +283,7 @@ for who in all:
     #print(len(submissions))
 
     try:
+        # ENTRIES ARE NO LONGER ORDERD BY DATE. FML. It's "pinned posts" first.
         for entry in submissions:
             if mru is None:
                 lw("{}/mru.txt".format(content), entry.created_utc)
@@ -295,7 +296,8 @@ for who in all:
 
             path = "{}/{}".format(content, filename)
 
-            if r.hget('ignore', filename) or entry.id in entrylist:
+            # The pinned check here is crucial
+            if r.hget('ignore', filename) or (entry.id in entrylist and not entry.pinned):
                 break
 
             lw("{}/titlelist.txt".format(content), entry.created_utc)
@@ -368,7 +370,7 @@ for who in all:
                     logging.debug("Not grabbing because {} is a blocked sub".format(subred))
                     continue
 
-                subredUser.append([datetime.now().strftime("%Y%m%d"), subred])
+                subredUser.append([datetime.now().strftime("%Y%m%d"), subred, path])
                 dirty['sub'] = 1
 
                 remote_temp = None
