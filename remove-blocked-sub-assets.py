@@ -1,4 +1,4 @@
-!/usr/bin/env python3
+#!/usr/bin/env python3
 import redis
 import os
 import time
@@ -38,13 +38,13 @@ for k,v in r.hgetall('rating').items():
 
 toremove = set()
 for k,v in r.hgetall('subblock').items():
-    if int(v) > 6:
+    if int(v) > 2:
         toremove.add(k)
 
 for k,v in r.hgetall('subs').items():
     if v in toremove:
         if v in skipSet:
-            print(f"   Skipping {k} {v}")
+            print(f"   {v}\t {k}")
             continue
 
         if os.path.exists(k):
@@ -61,4 +61,4 @@ for k,v in r.hgetall('subs').items():
                     continue
 
             os.remove(k)
-            print(f" X Removing {k} {v}")
+            print(f" X {v}\t {k}")

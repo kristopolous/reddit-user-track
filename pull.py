@@ -156,6 +156,31 @@ all = list(set([who.lower() for who in all]))
 random.shuffle(all)
 for who in all:
     who = who.lower()
+    subid = None
+    if who[:3] != 'rg:' and ':' in who:
+        who, subid = who.split(':', 1)
+    if who[:3] == '/r/':
+        subreddit = who[3:]
+
+        # /r/<sub> pulls the first 25 from the subreddit's default (hot) view;
+        # /r/<sub>/<id> pulls just that one submission id.
+        # each post is delegated to a subshell as author:submission_id,
+        # passing through the same params we were called with
+        child_args = [a for a in sys.argv[1:] if a.lower() != who]
+        if '/' in subreddit:
+            subreddit, subid = subreddit.split('/', 1)
+            submissions = [reddit.submission(id=subid)]
+        else:
+            submissions = itertools.islice(reddit.subreddit(subreddit).hot(limit=25), 25)
+
+        for submission in submissions:
+            target = "{}:{}".format(submission.author.name.lower(), submission.id)
+            print(" / {} -> {}".format(subreddit, target))
+            subprocess.run([sys.executable, os.path.abspath(__file__)] + child_args + [target])
+
+        ts('sub {} done'.format(subreddit))
+        continue
+
     content = "data/{}".format(who)
 
     # if we've made the user path
@@ -250,10 +275,14 @@ for who in all:
 
     ts('pre sub pull')
     try:
-        submissions = reddit.redditor(who).submissions.new()
-        if args.query:
-            search_results = reddit.subreddit('all').search(f'author:{who}', sort='new')
-            submissions = itertools.chain(submissions, search_results)
+        if subid is not None:
+            # user:submission_id - pull just that one submission by id
+            submissions = [reddit.submission(id=subid)]
+        else:
+            submissions = reddit.redditor(who).submissions.new()
+            if args.query:
+                search_results = reddit.subreddit('all').search(f'author:{who}', sort='new')
+                submissions = itertools.chain(submissions, search_results)
     except:
         print("who is {}".format(who))
         continue
